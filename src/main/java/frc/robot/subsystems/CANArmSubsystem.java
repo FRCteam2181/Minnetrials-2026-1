@@ -1,9 +1,14 @@
 package frc.robot.subsystems;
 
 import static edu.wpi.first.units.Units.Amps;
+import static edu.wpi.first.units.Units.Degree;
 import static edu.wpi.first.units.Units.Degrees;
 import static edu.wpi.first.units.Units.Kilograms;
 import static edu.wpi.first.units.Units.Meters;
+import static edu.wpi.first.units.Units.Radians;
+import static edu.wpi.first.units.Units.Rotations;
+
+import java.util.function.Supplier;
 
 // import edu.wpi.first.hal.can.CANPort;
 
@@ -16,9 +21,15 @@ import com.revrobotics.spark.SparkFlex;
 // import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.SparkBase.PersistMode;
 import com.revrobotics.spark.SparkBase.ResetMode;
+import com.revrobotics.spark.config.AbsoluteEncoderConfig;
 import com.revrobotics.spark.config.SoftLimitConfig;
 // import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.config.SparkFlexConfig;
+import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
+import com.ctre.phoenix6.sim.DeviceType;
+import com.revrobotics.AbsoluteEncoder;
+import com.revrobotics.spark.FeedbackSensor;
+import com.revrobotics.spark.SparkClosedLoopController;
 
 import edu.wpi.first.math.controller.ArmFeedforward;
 import edu.wpi.first.math.system.plant.DCMotor;
@@ -49,23 +60,91 @@ public class CANArmSubsystem extends SubsystemBase {
   // The vendor motor controller object: a SPARK MAX with CAN ID 10 on CAN bus CAN_S0.
   private final SparkFlex spark;
 
+  Arm arm;
+
   public CANArmSubsystem(int CAN_ID){
     spark = new SparkFlex(CAN_ID, MotorType.kBrushless);
 
-    SoftLimitConfig armSoftLimitConfig = new SoftLimitConfig()
-    .forwardSoftLimit(9) // ADD SOFT LIMIT
-    .forwardSoftLimitEnabled(true);
+    AbsoluteEncoder absoluteEncoder = spark.getAbsoluteEncoder();
+    
+    // AbsoluteEncoderConfig absoluteEncoderConfig = new AbsoluteEncoderConfig();
 
-    SparkFlexConfig armConfig = new SparkFlexConfig();
-    armConfig.voltageCompensation(ArmConstants.ARM_MOTOR_VOLTAGE_COMP)
-    .smartCurrentLimit(ArmConstants.ARM_MOTOR_CURRENT_LIMIT)
-    .apply(armSoftLimitConfig);
-    spark.configure(armConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+    SoftLimitConfig armSoftLimitConfig = new SoftLimitConfig()
+    // .forwardSoftLimit(9)
+    .reverseSoftLimit(0) // ADD SOFT LIMIT
+    .reverseSoftLimitEnabled(true);
+
+    // SparkClosedLoopController closedLoop = spark.getClosedLoopController();
+
+    // SparkFlexConfig armConfig = new SparkFlexConfig();
+    // armConfig.voltageCompensation(ArmConstants.ARM_MOTOR_VOLTAGE_COMP)
+    // .smartCurrentLimit(ArmConstants.ARM_MOTOR_CURRENT_LIMIT)
+    // .idleMode(IdleMode.kBrake)
+    // .apply(armSoftLimitConfig)
+    // .apply(absoluteEncoderConfig);
+    // armConfig.closedLoop.feedbackSensor(FeedbackSensor.kAbsoluteEncoder);
+    // spark.configure(armConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+
+      // What the motor controller should do: its control mode, gains, gearing and limits.
+    SmartMotorControllerConfig smcConfig =
+      new SmartMotorControllerConfig(this)
+        .withControlMode(ControlMode.CLOSED_LOOP)
+        // Feedback constants (PID), in volts per rotation of error, on the real robot and in simulation.
+        .withClosedLoopController(88.739, 0.0, 6.364)
+        .withSimClosedLoopController(150.0, 0.0, 30.0)
+        // The fastest the closed loop is allowed to move and accelerate the arm.
+        // Feedforward constants, in volts per rotation per second, on the real robot and in simulation.
+        .withFeedforward(new ArmFeedforward(0.0, 1.735, 0.331, 0.137))
+        .withSimFeedforward(new ArmFeedforward(0.0, 0.0, 0.0, 0.0))
+        // Gearing from the motor rotor to the arm: 60.0 motor rotations per arm rotation.
+        .withGearing(new MechanismGearing(20.0))
+        // The arm's length and mass, used by the simulation.
+        .withMomentOfInertia(Meters.of(1.0), Kilograms.of(3.0))
+        .withMotorInverted(true)
+        // .withZeroPower(MotorMode.BRAKE)
+        .withStatorCurrentLimit(Amps.of(40.0))
+        // Where the arm is when the robot turns on.
+        .withStartingPosition(Rotations.of(absoluteEncoder.getPosition()))
+        // Soft Limit
+        .withSoftLimits(Rotations.of(0), Rotations.of(3000000))
+        // Telemetry name and how much to publish.
+        .withTelemetry("ArmSubsystemMotor", TelemetryVerbosity.HIGH);
+        // .withExternalEncoder(spark.getAbsoluteEncoder());
+
+    // The SmartMotorController applies the config to the SPARK MAX, which drives one NEO.
+    SmartMotorController armMotorController = new SparkWrapper(
+      spark,
+      DCMotor.getNeoVortex(1),
+      smcConfig
+    );
+
+    ArmConfig armConfig = new ArmConfig()
+      // The hard stops, used by the simulation.
+      .withHardLimits(Degrees.of(0.0), Degrees.of(90.0))
+      // The length of the arm, used by the simulation.
+      .withLength(Meters.of(1.0))
+      // Telemetry name and how much to publish.
+      .withTelemetry("ArmSubsystem", TelemetryVerbosity.HIGH);
+
+    // The arm mechanism.
+     arm = new Arm(armConfig, armMotorController);
+
+    //  spark.getEncoder().setPosition(absoluteEncoder.getPosition());
+
+    
   }
 
   public Command runMotorForwardCommand(double percent){
     return runEnd(() -> {
         spark.set(percent);
+    },()->{
+        spark.set(0);
+    });
+  }
+
+  public Command runMotorForwardCommand(Supplier<Double> percent){
+    return runEnd(() -> {
+        spark.set(percent.get());
     },()->{
         spark.set(0);
     });
@@ -80,76 +159,45 @@ public class CANArmSubsystem extends SubsystemBase {
   }
 
 
-//   // What the motor controller should do: its control mode, gains, gearing and limits.
-//   private final SmartMotorControllerConfig smcConfig =
-//     new SmartMotorControllerConfig(this)
-//       .withControlMode(ControlMode.CLOSED_LOOP)
-//       // Feedback constants (PID), in volts per rotation of error, on the real robot and in simulation.
-//       .withClosedLoopController(150.0, 0.0, 30.0)
-//       .withSimClosedLoopController(150.0, 0.0, 30.0)
-//       // The fastest the closed loop is allowed to move and accelerate the arm.
-//       // Feedforward constants, in volts per rotation per second, on the real robot and in simulation.
-//       .withFeedforward(new ArmFeedforward(0.0, 0.0, 0.0, 0.0))
-//       .withSimFeedforward(new ArmFeedforward(0.0, 0.0, 0.0, 0.0))
-//       // Gearing from the motor rotor to the arm: 60.0 motor rotations per arm rotation.
-//       .withGearing(new MechanismGearing(60.0))
-//       // The arm's length and mass, used by the simulation.
-//       .withMomentOfInertia(Meters.of(1.0), Kilograms.of(3.0))
-//       .withMotorInverted(false)
-//     //   .withZeroPower(MotorMode.BRAKE)
-//       .withStatorCurrentLimit(Amps.of(40.0))
-//       // Where the arm is when the robot turns on.
-//       .withStartingPosition(Degrees.of(0.0))
-//       // Telemetry name and how much to publish.
-//       .withTelemetry("ArmSubsystemMotor", TelemetryVerbosity.HIGH);
 
-//   // The SmartMotorController applies the config to the SPARK MAX, which drives one NEO.
-//   private final SmartMotorController motor = new SparkWrapper(
-//     spark,
-//     DCMotor.getNEO(1),
-//     smcConfig
-//   );
 
-//   private final ArmConfig armConfig = new ArmConfig()
-//     // The hard stops, used by the simulation.
-//     .withHardLimits(Degrees.of(0.0), Degrees.of(90.0))
-//     // The length of the arm, used by the simulation.
-//     .withLength(Meters.of(1.0))
-//     // Telemetry name and how much to publish.
-//     .withTelemetry("ArmSubsystem", TelemetryVerbosity.HIGH);
+  /** Go to an angle and hold it. This command does not end on its own. */
+  public Command run(Angle angle) {
+    return arm.run(angle);
+  }
 
-//   // The arm mechanism.
-//   private final Arm arm = new Arm(armConfig, motor);
+  /** Go to an angle, and end once the arm is within the tolerance of it. */
+  public Command runTo(Angle angle, Angle tolerance) {
+    return arm.runTo(angle, tolerance);
+  }
 
-//   /** Go to an angle and hold it. This command does not end on its own. */
-//   public Command run(Angle angle) {
-//     return arm.run(angle);
-//   }
+  /** Drive the arm with a duty cycle from -1 to 1. The closed loop is not used. */
+  public Command set(double dutyCycle) {
+    return arm.set(dutyCycle);
+  }
 
-//   /** Go to an angle, and end once the arm is within the tolerance of it. */
-//   public Command runTo(Angle angle, Angle tolerance) {
-//     return arm.runTo(angle, tolerance);
-//   }
+  /** Drive the arm with a duty cycle from -1 to 1. The closed loop is not used. */
+  public Angle get() {
+    return arm.getAngle();
+  }
 
-//   /** Drive the arm with a duty cycle from -1 to 1. The closed loop is not used. */
-//   public Command set(double dutyCycle) {
-//     return arm.set(dutyCycle);
-//   }
+  /** True while the arm is within a tolerance of an angle. */
+  public Trigger near(Angle angle, Angle tolerance) {
+    return arm.isNear(angle, tolerance);
+  }
 
-//   /** True while the arm is within a tolerance of an angle. */
-//   public Trigger near(Angle angle, Angle tolerance) {
-//     return arm.isNear(angle, tolerance);
-//   }
+  @Override
+  public void periodic() {
+    // Publishes the arm's telemetry, and applies anything changed through live tuning.
+    // System.out.println("relative = " + arm.getAngle().in(Rotations));
+    System.out.println("relative = " + arm.getAngle().in(Rotations));
+    // System.out.println("absolute = " + spark.getAbsoluteEncoder().getPosition());
+    //son son son sonion
+  }
 
-//   @Override
-//   public void periodic() {
-//     // Publishes the arm's telemetry, and applies anything changed through live tuning.
-//     arm.updateTelemetry();
-//   }
-
-//   @Override
-//   public void simulationPeriodic() {
-//     // Runs the arm's physics simulation.
-//     arm.simIterate();
-//   }
+  @Override
+  public void simulationPeriodic() {
+    // Runs the arm's physics simulation.
+    // arm.simIterate();
+  }
 }

@@ -6,7 +6,12 @@ package frc.robot;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.wpilibj.Joystick;
+
+import static edu.wpi.first.units.Units.Degrees;
+
 import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.commands.PathPlannerAuto;
+
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -64,6 +69,8 @@ public class RobotContainer {
 
     // Add a simple auto option to have the robot drive forward for 1 second then stop
     autoChooser.addOption("Drive Forward", driveSubsystem.arcadeDriveCommand(0.5, 0).withTimeout(1));
+
+    
 
     // Set the options to show up in the Dashboard for selecting auto modes. If you
     // add additional auto modes you can add additional lines here with
@@ -136,10 +143,17 @@ public class RobotContainer {
     rollerSubsystem.setDefaultCommand(rollerSubsystem.runRollerSpitterCommand(0));
 
 
-    driverController.a().onTrue(driveSubsystem.resetOdometryCommand(new Pose2d()));
+    // driverController.a().onTrue(driveSubsystem.resetOdometryCommand(new Pose2d()));
 
-    driverController.rightBumper().whileTrue(armSubsystem.runMotorForwardCommand(0.7));
-    driverController.leftBumper().whileTrue(armSubsystem.runMotorReverseCommand(0.7));
+    // driverController.x().whileTrue(rollerSubsystem.runRollerSuckerCommand(0.05));
+
+    driverController.x().whileTrue(armSubsystem.run(Degrees.of(30)));
+    driverController.y().whileTrue(armSubsystem.run(Degrees.of(45)));
+    driverController.b().whileTrue(armSubsystem.run(Degrees.of(60)));
+    driverController.a().whileTrue(armSubsystem.run(Degrees.of(0)));
+
+    driverController.rightBumper().whileTrue(armSubsystem.runMotorForwardCommand(0.3));
+    driverController.leftBumper().whileTrue(armSubsystem.runMotorReverseCommand(0.3));
 
     driverController.rightTrigger().whileTrue(rollerSubsystem.runRollerSpitterCommand(0.5));
     driverController.leftTrigger().whileTrue(rollerSubsystem.runRollerSuckerCommand(0.5));

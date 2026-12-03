@@ -8,6 +8,8 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.Constants.RollerConstants;
 
+import java.util.function.Supplier;
+
 import com.revrobotics.spark.SparkFlex;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.SparkBase.PersistMode;
@@ -60,6 +62,14 @@ public class CANRollerSubsystem extends SubsystemBase {
   public Command runRollerSpitterCommand(double speed){
     return runEnd(() -> {
         runRollerSpitter(speed);
+    },()->{
+        rollerMotorTop.set(0);
+    });
+  }
+
+  public Command runRollerSpitterCommand(Supplier<Double> speed){
+    return runEnd(() -> {
+        runRollerSpitter(speed.get());
     },()->{
         rollerMotorTop.set(0);
     });
