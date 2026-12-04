@@ -90,7 +90,7 @@ public class CANArmSubsystem extends SubsystemBase {
       new SmartMotorControllerConfig(this)
         .withControlMode(ControlMode.CLOSED_LOOP)
         // Feedback constants (PID), in volts per rotation of error, on the real robot and in simulation.
-        .withClosedLoopController(88.739, 0.0, 6.364)
+        .withClosedLoopController(88.739, 0.0, 12.364)
         .withSimClosedLoopController(150.0, 0.0, 30.0)
         // The fastest the closed loop is allowed to move and accelerate the arm.
         // Feedforward constants, in volts per rotation per second, on the real robot and in simulation.
@@ -106,7 +106,7 @@ public class CANArmSubsystem extends SubsystemBase {
         // Where the arm is when the robot turns on.
         .withStartingPosition(Rotations.of(absoluteEncoder.getPosition()))
         // Soft Limit
-        .withSoftLimits(Rotations.of(0), Rotations.of(3000000))
+        .withSoftLimits(Rotations.of(-10000), Rotations.of(3000000))
         // Telemetry name and how much to publish.
         .withTelemetry("ArmSubsystemMotor", TelemetryVerbosity.HIGH);
         // .withExternalEncoder(spark.getAbsoluteEncoder());

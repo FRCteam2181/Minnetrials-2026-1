@@ -8,6 +8,7 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.wpilibj.Joystick;
 
 import static edu.wpi.first.units.Units.Degrees;
+import static edu.wpi.first.units.Units.Rotations;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.commands.PathPlannerAuto;
@@ -108,20 +109,32 @@ public class RobotContainer {
     // value ejecting the gamepiece while the button is held
 
     // Intake + spit
-    JoystickButton rollerintakebutton = new JoystickButton(operatorController, 10);
+    JoystickButton rollerintakebutton = new JoystickButton(operatorController, 12);
     rollerintakebutton
         .whileTrue(rollerSubsystem.runRollerSuckerCommand(0.5));
-    JoystickButton rollerShootButton = new JoystickButton(operatorController, 11);
+    JoystickButton rollerShootButton = new JoystickButton(operatorController, 9);
     rollerShootButton
         .whileTrue(rollerSubsystem.runRollerSpitterCommand(0.5));
 
-    // Arm up + down
-    JoystickButton armUpButton = new JoystickButton(operatorController, 7);
-    armUpButton
-        .whileTrue(armSubsystem.runMotorForwardCommand(0.7));
-    JoystickButton armDownButton = new JoystickButton(operatorController, 8);
-    armDownButton
-        .whileTrue(armSubsystem.runMotorReverseCommand(0.7));
+    // Arm 0/bottom
+    JoystickButton arm0Button = new JoystickButton(operatorController, 10);
+    arm0Button
+        .whileTrue(armSubsystem.runTo(Rotations.of(0),Degrees.of(3)));
+
+    // Arm Low Cookie Level
+    JoystickButton armLowCookieButton = new JoystickButton(operatorController, 8);
+    armLowCookieButton
+        .whileTrue(armSubsystem.runTo(Rotations.of(3.84),Degrees.of(3))); // or 11.12 rotations
+
+    // Arm Middle/Milk
+    JoystickButton armMilkButton = new JoystickButton(operatorController, 7);
+    armMilkButton
+        .whileTrue(armSubsystem.runTo(Rotations.of(12.38),Degrees.of(3)));
+
+    // Arm High Cookie Level
+    JoystickButton armHighCookieButton = new JoystickButton(operatorController, 11);
+    armHighCookieButton
+        .whileTrue(armSubsystem.runTo(Rotations.of(13.24),Degrees.of(3)));
     
     //     JoystickButton rollerouttakebutton = new JoystickButton(operatorController, 3);        
     //     rollerouttakebutton
@@ -147,9 +160,9 @@ public class RobotContainer {
 
     // driverController.x().whileTrue(rollerSubsystem.runRollerSuckerCommand(0.05));
 
-    driverController.x().whileTrue(armSubsystem.run(Degrees.of(30)));
-    driverController.y().whileTrue(armSubsystem.run(Degrees.of(45)));
-    driverController.b().whileTrue(armSubsystem.run(Degrees.of(60)));
+    driverController.x().whileTrue(armSubsystem.runTo(Rotations.of(11.12),Degrees.of(3)));
+    driverController.y().whileTrue(armSubsystem.runTo(Rotations.of(12.38),Degrees.of(3)));
+    driverController.b().whileTrue(armSubsystem.runTo(Rotations.of(13.24),Degrees.of(3)));
     driverController.a().whileTrue(armSubsystem.run(Degrees.of(0)));
 
     driverController.rightBumper().whileTrue(armSubsystem.runMotorForwardCommand(0.3));
