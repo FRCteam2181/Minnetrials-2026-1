@@ -46,6 +46,7 @@ import yams.motorcontrollers.SmartMotorControllerConfig;
 import yams.motorcontrollers.SmartMotorControllerConfig.MotorMode;
 import yams.motorcontrollers.SmartMotorControllerConfig.TelemetryVerbosity;
 import yams.motorcontrollers.local.SparkWrapper;
+import yams.units.EasyCRT;
 import yams.motorcontrollers.SmartMotorControllerConfig.ControlMode;
 
 /**
@@ -62,10 +63,24 @@ public class CANArmSubsystem extends SubsystemBase {
 
   Arm arm;
 
+  public AbsoluteEncoder abs1;
+
+  public AbsoluteEncoder ab2;
+
+  public int armMotorTeeth;
+
+  public int pinion1Teeth = armMotorTeeth;
+
+  public int pinion2Teeth;
+
+  EasyCRT crt = new EasyCRT(armMotorTeeth, pinion1Teeth, pinion2Teeth);
+
   public CANArmSubsystem(int CAN_ID){
     spark = new SparkFlex(CAN_ID, MotorType.kBrushless);
 
-    AbsoluteEncoder absoluteEncoder = spark.getAbsoluteEncoder();
+    abs1 = spark.getAbsoluteEncoder();
+
+    Angle initialPosition = crt.solve(Rotations.of(abs1.getPosition()), Rotations.of(abs2.getPosition()), Rotations.of(0), Rotations.of(15));
     
     // AbsoluteEncoderConfig absoluteEncoderConfig = new AbsoluteEncoderConfig();
 
@@ -104,7 +119,7 @@ public class CANArmSubsystem extends SubsystemBase {
         // .withZeroPower(MotorMode.BRAKE)
         .withStatorCurrentLimit(Amps.of(40.0))
         // Where the arm is when the robot turns on.
-        .withStartingPosition(Rotations.of(absoluteEncoder.getPosition()))
+        .withStartingPosition(initialPosition)
         // Soft Limit
         .withSoftLimits(Rotations.of(-10000), Rotations.of(3000000))
         // Telemetry name and how much to publish.
@@ -201,3 +216,4 @@ public class CANArmSubsystem extends SubsystemBase {
     // arm.simIterate();
   }
 }
+  
