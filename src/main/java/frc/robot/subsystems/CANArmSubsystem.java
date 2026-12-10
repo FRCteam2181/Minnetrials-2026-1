@@ -65,22 +65,22 @@ public class CANArmSubsystem extends SubsystemBase {
 
   public AbsoluteEncoder abs1;
 
-  public AbsoluteEncoder ab2;
+  // public AbsoluteEncoder ab2;
 
-  public int armMotorTeeth;
+  // public int armMotorTeeth;
 
-  public int pinion1Teeth = armMotorTeeth;
+  // public int pinion1Teeth = armMotorTeeth;
 
-  public int pinion2Teeth;
+  // public int pinion2Teeth;
 
-  EasyCRT crt = new EasyCRT(armMotorTeeth, pinion1Teeth, pinion2Teeth);
+  // EasyCRT crt = new EasyCRT(armMotorTeeth, pinion1Teeth, pinion2Teeth);
 
   public CANArmSubsystem(int CAN_ID){
     spark = new SparkFlex(CAN_ID, MotorType.kBrushless);
 
     abs1 = spark.getAbsoluteEncoder();
 
-    Angle initialPosition = crt.solve(Rotations.of(abs1.getPosition()), Rotations.of(abs2.getPosition()), Rotations.of(0), Rotations.of(15));
+    // Angle initialPosition = crt.solve(Rotations.of(abs1.getPosition()), Rotations.of(abs2.getPosition()), Rotations.of(0), Rotations.of(15));
     
     // AbsoluteEncoderConfig absoluteEncoderConfig = new AbsoluteEncoderConfig();
 
@@ -119,7 +119,7 @@ public class CANArmSubsystem extends SubsystemBase {
         // .withZeroPower(MotorMode.BRAKE)
         .withStatorCurrentLimit(Amps.of(40.0))
         // Where the arm is when the robot turns on.
-        .withStartingPosition(initialPosition)
+        .withStartingPosition(Rotations.of(0))
         // Soft Limit
         .withSoftLimits(Rotations.of(-10000), Rotations.of(3000000))
         // Telemetry name and how much to publish.
@@ -145,6 +145,8 @@ public class CANArmSubsystem extends SubsystemBase {
      arm = new Arm(armConfig, armMotorController);
 
     //  spark.getEncoder().setPosition(absoluteEncoder.getPosition());
+
+    
 
     
   }
@@ -199,6 +201,10 @@ public class CANArmSubsystem extends SubsystemBase {
   /** True while the arm is within a tolerance of an angle. */
   public Trigger near(Angle angle, Angle tolerance) {
     return arm.isNear(angle, tolerance);
+  }
+
+  public Command resetArmCommand(){
+    return arm.setAngle(Rotations.of(0));
   }
 
   @Override

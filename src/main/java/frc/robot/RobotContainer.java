@@ -124,17 +124,17 @@ public class RobotContainer {
     // Arm Low Cookie Level
     JoystickButton armLowCookieButton = new JoystickButton(operatorController, 8);
     armLowCookieButton
-        .whileTrue(armSubsystem.runTo(Rotations.of(3.84),Degrees.of(3))); // or 11.12 rotations
+        .whileTrue(armSubsystem.runTo(Rotations.of(11.01),Degrees.of(3))); // or 11.12 rotations
 
     // Arm Middle/Milk
-    JoystickButton armMilkButton = new JoystickButton(operatorController, 7);
-    armMilkButton
-        .whileTrue(armSubsystem.runTo(Rotations.of(12.38),Degrees.of(3)));
+    JoystickButton armGroundButton = new JoystickButton(operatorController, 7);
+    armGroundButton
+        .whileTrue(armSubsystem.runTo(Rotations.of(0),Degrees.of(3)));
 
     // Arm High Cookie Level
     JoystickButton armHighCookieButton = new JoystickButton(operatorController, 11);
     armHighCookieButton
-        .whileTrue(armSubsystem.runTo(Rotations.of(13.24),Degrees.of(3)));
+        .whileTrue(armSubsystem.runTo(Rotations.of(12.15),Degrees.of(3)));
     
     //     JoystickButton rollerouttakebutton = new JoystickButton(operatorController, 3);        
     //     rollerouttakebutton
@@ -147,7 +147,7 @@ public class RobotContainer {
     // value). Similarly for the X axis where we need to flip the value so the
     // joystick matches the WPILib convention of counter-clockwise positive
     driveSubsystem.setDefaultCommand(new DriveCommand(
-        () -> -driverController.getLeftY() * 0.5,
+        () -> -driverController.getLeftY() * (driverController.y().getAsBoolean() ? 1 : 0.5), // Speed override
         () -> -driverController.getRightX() * 0.5,
         driveSubsystem));
 
@@ -160,10 +160,8 @@ public class RobotContainer {
 
     // driverController.x().whileTrue(rollerSubsystem.runRollerSuckerCommand(0.05));
 
-    driverController.x().whileTrue(armSubsystem.runTo(Rotations.of(11.12),Degrees.of(3)));
-    driverController.y().whileTrue(armSubsystem.runTo(Rotations.of(12.38),Degrees.of(3)));
-    driverController.b().whileTrue(armSubsystem.runTo(Rotations.of(13.24),Degrees.of(3)));
-    driverController.a().whileTrue(armSubsystem.run(Degrees.of(0)));
+    driverController.x().whileTrue(armSubsystem.runTo(Rotations.of(0),Degrees.of(3)));
+    driverController.a().whileTrue(armSubsystem.resetArmCommand());
 
     driverController.rightBumper().whileTrue(armSubsystem.runMotorForwardCommand(0.3));
     driverController.leftBumper().whileTrue(armSubsystem.runMotorReverseCommand(0.3));
