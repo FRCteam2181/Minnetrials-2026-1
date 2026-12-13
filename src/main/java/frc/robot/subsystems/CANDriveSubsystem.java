@@ -6,6 +6,8 @@ package frc.robot.subsystems;
 
 import static frc.robot.Constants.DriveConstants.*;
 
+import java.time.chrono.IsoEra;
+
 // import com.ctre.phoenix.motorcontrol.can.WPI_TalonSRX;
 // import com.ctre.phoenix.motorcontrol.can.WPI_VictorSPX;
 import com.revrobotics.spark.SparkFlex;
@@ -16,6 +18,7 @@ import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.config.SparkFlexConfig;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import com.revrobotics.spark.config.SparkParameters;
+import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.commands.PathfindingCommand;
 import com.pathplanner.lib.config.RobotConfig;
@@ -118,22 +121,26 @@ public class CANDriveSubsystem extends SubsystemBase {
     leftFrontConfig
       .smartCurrentLimit(DRIVE_MOTOR_CURRENT_LIMIT)
       .voltageCompensation(12)
+      .idleMode(IdleMode.kBrake)
       .inverted(false);
 
     leftRearConfig
       .smartCurrentLimit(DRIVE_MOTOR_CURRENT_LIMIT)
       .voltageCompensation(12)
+      .idleMode(IdleMode.kBrake)
       .inverted(true)
       .follow(LEFT_LEADER_ID);
     
     rightFrontConfig
       .smartCurrentLimit(DRIVE_MOTOR_CURRENT_LIMIT)
       .voltageCompensation(12)
+      .idleMode(IdleMode.kBrake)
       .inverted(true);
 
     rightRearConfig
       .smartCurrentLimit(DRIVE_MOTOR_CURRENT_LIMIT)
       .voltageCompensation(12)
+      .idleMode(IdleMode.kBrake)
       .inverted(false)
       .follow(RIGHT_LEADER_ID);
 

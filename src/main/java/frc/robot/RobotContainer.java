@@ -11,12 +11,14 @@ import static edu.wpi.first.units.Units.Degrees;
 import static edu.wpi.first.units.Units.Rotations;
 
 import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.auto.NamedCommands;
 import com.pathplanner.lib.commands.PathPlannerAuto;
 
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
+import edu.wpi.first.wpilibj2.command.ParallelDeadlineGroup;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.JoystickButton;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
@@ -63,13 +65,7 @@ public class RobotContainer {
     // Set up command bindings
     configureBindings();
 
-    autoChooser = AutoBuilder.buildAutoChooser();
-
-    // Set the default auto (do nothing)
-    autoChooser.setDefaultOption("Do Nothing", Commands.none());
-
-    // Add a simple auto option to have the robot drive forward for 1 second then stop
-    autoChooser.addOption("Drive Forward", driveSubsystem.arcadeDriveCommand(0.5, 0).withTimeout(1));
+    
 
     NamedCommands.registerCommand("arm high + suck in", new ParallelDeadlineGroup(
         armSubsystem.runTo(Rotations.of(12.15),Degrees.of(3)), 
@@ -84,6 +80,15 @@ public class RobotContainer {
     NamedCommands.registerCommand("roller spit", rollerSubsystem.runRollerSpitterCommand(0.5));
 
     NamedCommands.registerCommand("arm down", armSubsystem.runTo(Rotations.of(0), Degrees.of(3)));
+
+
+    autoChooser = AutoBuilder.buildAutoChooser();
+
+    // Set the default auto (do nothing)
+    autoChooser.setDefaultOption("Do Nothing", Commands.none());
+
+    // Add a simple auto option to have the robot drive forward for 1 second then stop
+    autoChooser.addOption("Drive Forward", driveSubsystem.arcadeDriveCommand(0.5, 0).withTimeout(1));
 
     
 
@@ -142,8 +147,8 @@ public class RobotContainer {
 
     // Arm Middle/Milk
     JoystickButton armResetButton = new JoystickButton(operatorController, 7);
-    armGroundButton
-        .whileTrue(armSubsystem.resetArmCommand());
+    // armResetButton
+    //     .whileTrue(armSubsystem.resetArmCommand());
 
     // Arm High Cookie Level
     JoystickButton armHighCookieButton = new JoystickButton(operatorController, 11);
@@ -175,7 +180,7 @@ public class RobotContainer {
     // driverController.x().whileTrue(rollerSubsystem.runRollerSuckerCommand(0.05));
 
     driverController.x().whileTrue(armSubsystem.runTo(Rotations.of(0),Degrees.of(3)));
-    // driverController.a().whileTrue(armSubsystem.resetArmCommand());
+    driverController.a().whileTrue(armSubsystem.resetArmCommand());
 
     driverController.rightBumper().whileTrue(armSubsystem.runMotorForwardCommand(0.3));
     driverController.leftBumper().whileTrue(armSubsystem.runMotorReverseCommand(0.3));

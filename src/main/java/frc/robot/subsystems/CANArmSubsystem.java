@@ -74,6 +74,9 @@ public class CANArmSubsystem extends SubsystemBase {
   // public int pinion2Teeth;
 
   // EasyCRT crt = new EasyCRT(armMotorTeeth, pinion1Teeth, pinion2Teeth);
+  SmartMotorControllerConfig smcConfig;
+
+  SmartMotorController armMotorController;
 
   public CANArmSubsystem(int CAN_ID){
     spark = new SparkFlex(CAN_ID, MotorType.kBrushless);
@@ -101,7 +104,7 @@ public class CANArmSubsystem extends SubsystemBase {
     // spark.configure(armConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
 
       // What the motor controller should do: its control mode, gains, gearing and limits.
-    SmartMotorControllerConfig smcConfig =
+    smcConfig =
       new SmartMotorControllerConfig(this)
         .withControlMode(ControlMode.CLOSED_LOOP)
         // Feedback constants (PID), in volts per rotation of error, on the real robot and in simulation.
@@ -127,11 +130,13 @@ public class CANArmSubsystem extends SubsystemBase {
         // .withExternalEncoder(spark.getAbsoluteEncoder());
 
     // The SmartMotorController applies the config to the SPARK MAX, which drives one NEO.
-    SmartMotorController armMotorController = new SparkWrapper(
+    armMotorController = new SparkWrapper(
       spark,
       DCMotor.getNeoVortex(1),
       smcConfig
     );
+
+    
 
     ArmConfig armConfig = new ArmConfig()
       // The hard stops, used by the simulation.
@@ -139,7 +144,7 @@ public class CANArmSubsystem extends SubsystemBase {
       // The length of the arm, used by the simulation.
       .withLength(Meters.of(1.0))
       // Telemetry name and how much to publish.
-      .withTelemetry("ArmSubsystem", TelemetryVerbosity.HIGH);
+      .withTelemetry("ArmSubsystem", TelemetryVerbosity.LOW);
 
     // The arm mechanism.
      arm = new Arm(armConfig, armMotorController);
@@ -204,14 +209,16 @@ public class CANArmSubsystem extends SubsystemBase {
   }
 
   public Command resetArmCommand(){
-    return arm.setAngle(Rotations.of(0));
+    return runOnce(() -> 
+      armMotorController.setEncoderPosition(Rotations.of(0))
+    );
   }
 
   @Override
   public void periodic() {
     // Publishes the arm's telemetry, and applies anything changed through live tuning.
     // System.out.println("relative = " + arm.getAngle().in(Rotations));
-    System.out.println("relative = " + arm.getAngle().in(Rotations));
+    // System.out.println("relative = " + arm.getAngle().in(Rotations));
     // System.out.println("absolute = " + spark.getAbsoluteEncoder().getPosition());
     //son son son sonion
   }
