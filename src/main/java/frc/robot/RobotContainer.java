@@ -175,7 +175,7 @@ public class RobotContainer {
     // driverController.x().whileTrue(rollerSubsystem.runRollerSuckerCommand(0.05));
 
     driverController.x().whileTrue(armSubsystem.runTo(Rotations.of(0),Degrees.of(3)));
-    driverController.a().whileTrue(armSubsystem.resetArmCommand());
+    // driverController.a().whileTrue(armSubsystem.resetArmCommand());
 
     driverController.rightBumper().whileTrue(armSubsystem.runMotorForwardCommand(0.3));
     driverController.leftBumper().whileTrue(armSubsystem.runMotorReverseCommand(0.3));
