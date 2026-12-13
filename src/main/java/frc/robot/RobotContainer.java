@@ -71,6 +71,20 @@ public class RobotContainer {
     // Add a simple auto option to have the robot drive forward for 1 second then stop
     autoChooser.addOption("Drive Forward", driveSubsystem.arcadeDriveCommand(0.5, 0).withTimeout(1));
 
+    NamedCommands.registerCommand("arm high + suck in", new ParallelDeadlineGroup(
+        armSubsystem.runTo(Rotations.of(12.15),Degrees.of(3)), 
+        rollerSubsystem.runRollerSuckerCommand(0.25)
+        ));
+
+    NamedCommands.registerCommand("arm low + suck in", new ParallelDeadlineGroup(
+        armSubsystem.runTo(Rotations.of(11.01),Degrees.of(3)), 
+        rollerSubsystem.runRollerSuckerCommand(0.25)
+        ));
+
+    NamedCommands.registerCommand("roller spit", rollerSubsystem.runRollerSpitterCommand(0.5));
+
+    NamedCommands.registerCommand("arm down", armSubsystem.runTo(Rotations.of(0), Degrees.of(3)));
+
     
 
     // Set the options to show up in the Dashboard for selecting auto modes. If you
@@ -127,9 +141,9 @@ public class RobotContainer {
         .whileTrue(armSubsystem.runTo(Rotations.of(11.01),Degrees.of(3))); // or 11.12 rotations
 
     // Arm Middle/Milk
-    JoystickButton armGroundButton = new JoystickButton(operatorController, 7);
+    JoystickButton armResetButton = new JoystickButton(operatorController, 7);
     armGroundButton
-        .whileTrue(armSubsystem.runTo(Rotations.of(0),Degrees.of(3)));
+        .whileTrue(armSubsystem.resetArmCommand());
 
     // Arm High Cookie Level
     JoystickButton armHighCookieButton = new JoystickButton(operatorController, 11);
@@ -147,7 +161,7 @@ public class RobotContainer {
     // value). Similarly for the X axis where we need to flip the value so the
     // joystick matches the WPILib convention of counter-clockwise positive
     driveSubsystem.setDefaultCommand(new DriveCommand(
-        () -> -driverController.getLeftY() * (driverController.y().getAsBoolean() ? 1 : 0.5), // Speed override
+        () -> -driverController.getLeftY() * (driverController.getHID().getYButton() ? 1 : 0.5), // Speed override
         () -> -driverController.getRightX() * 0.5,
         driveSubsystem));
 
